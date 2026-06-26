@@ -1,1 +1,268 @@
 @import "tailwindcss";
+
+/* ===== MOBILE-FIRST FOUNDATIONS ===== */
+/* Chống tràn ngang toàn cục — bất kỳ child rộng quá viewport cũng bị cắt thay vì sinh thanh cuộn ngang */
+html, body {
+  overflow-x: hidden;
+  -webkit-text-size-adjust: 100%; /* iOS Safari không tự phóng to chữ ngang */
+}
+
+body {
+  /* Body sang 100dvh (dynamic viewport) để không bị URL bar iOS ăn mất */
+  min-height: 100dvh;
+  /* Tap highlight xanh mặc định iOS — bỏ cho clean */
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* iPhone notch / Dynamic Island / home indicator: tôn trọng safe-area */
+@supports (padding: env(safe-area-inset-top)) {
+  .safe-top { padding-top: env(safe-area-inset-top); }
+  .safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
+  .safe-x {
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
+}
+
+/* Tap target tối thiểu 44×44 cho mọi button/link trên mobile (WCAG/Apple HIG).
+   Áp dụng khi không có class chỉ định kích thước nhỏ hơn (vd btn-xs). */
+@media (max-width: 767px) {
+  button:not(.btn-xs):not([data-tap-sm]),
+  a[role="button"]:not(.btn-xs):not([data-tap-sm]) {
+    min-height: 40px;
+  }
+  /* Input touch-friendly */
+  input, select, textarea {
+    font-size: 16px; /* tránh iOS auto-zoom khi focus */
+  }
+}
+
+/* Smooth scroll cho mọi thẻ overflow trong dashboard */
+.touch-scroll {
+  -webkit-overflow-scrolling: touch;
+  scroll-behavior: smooth;
+}
+
+/* Modal full-screen trên mobile: bỏ rounded + max-width */
+@media (max-width: 639px) {
+  .modal-mobile-full {
+    margin: 0 !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    max-height: 100dvh !important;
+    height: 100dvh !important;
+    border-radius: 0 !important;
+  }
+}
+
+/* Custom styles for react-datepicker */
+.date-picker-wrapper {
+  display: inline-block;
+}
+
+.date-picker-wrapper .react-datepicker__input-container input {
+  background-color: rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 0.5rem;
+  padding: 0.25rem 0.5rem;
+  font-size: 0.75rem;
+  color: white;
+  width: 120px;
+  cursor: pointer;
+}
+
+.date-picker-wrapper .react-datepicker__input-container input::placeholder {
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.date-picker-wrapper .react-datepicker__input-container input:focus {
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.5);
+  border-color: rgba(255, 255, 255, 0.5);
+}
+
+/* Header dashboard: nền header trắng — không dùng .date-picker-wrapper (nền trong suốt + chữ trắng cho khối gradient cũ) */
+.date-picker-wrapper-header {
+  display: inline-block;
+}
+
+.date-picker-wrapper-header .react-datepicker__input-container input {
+  background-color: #fff;
+  border: 2px solid #818cf8;
+  border-radius: 0.5rem;
+  padding: 0.5rem 0.625rem;
+  /* Mobile: 16px tránh iOS auto-zoom; desktop nhỏ hơn cho gọn */
+  font-size: 16px;
+  font-weight: 600;
+  color: #312e81;
+  min-width: 6rem;
+  max-width: 9rem;
+  cursor: pointer;
+}
+
+@media (min-width: 640px) {
+  .date-picker-wrapper-header .react-datepicker__input-container input {
+    font-size: 0.8125rem;
+    min-width: 7.5rem;
+  }
+}
+
+.date-picker-wrapper-header .react-datepicker__input-container input::placeholder {
+  color: #6366f1;
+}
+
+.date-picker-wrapper-header .react-datepicker__input-container input:focus {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.35);
+  border-color: #4f46e5;
+}
+
+/* DatePicker Sell-in/out (multi tháng): cùng popup month-year với tab Điều hành, input nền trắng */
+.date-picker-wrapper-kpi-multi {
+  display: inline-block;
+}
+
+.date-picker-wrapper-kpi-multi .react-datepicker__input-container input {
+  background-color: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.375rem;
+  padding: 0.25rem 0.5rem;
+  font-size: 0.75rem;
+  color: #1e293b;
+  min-width: 10rem;
+  cursor: pointer;
+}
+
+.date-picker-wrapper-kpi-multi .react-datepicker__input-container input::placeholder {
+  color: #94a3b8;
+}
+
+.date-picker-wrapper-kpi-multi .react-datepicker__input-container input:focus {
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.35);
+  border-color: #818cf8;
+}
+
+/* Calendar popup styles */
+.react-datepicker {
+  font-family: inherit;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.5rem;
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+}
+
+.react-datepicker__header {
+  background-color: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+  border-top-left-radius: 0.5rem;
+  border-top-right-radius: 0.5rem;
+  padding-top: 0.75rem;
+}
+
+.react-datepicker__current-month {
+  font-weight: 600;
+  color: #1e293b;
+  margin-bottom: 0.5rem;
+}
+
+.react-datepicker__navigation {
+  top: 1rem;
+}
+
+.react-datepicker__month-container {
+  padding: 0.5rem;
+}
+
+.react-datepicker__month {
+  margin: 0.5rem;
+}
+
+.react-datepicker__month-text {
+  padding: 0.5rem;
+  margin: 0.25rem;
+  border-radius: 0.25rem;
+  cursor: pointer;
+  display: inline-block;
+  width: 4rem;
+  text-align: center;
+}
+
+.react-datepicker__month-text:hover {
+  background-color: #f1f5f9;
+}
+
+.react-datepicker__month-text--selected {
+  background-color: #3b82f6;
+  color: white;
+}
+
+.react-datepicker__month-text--keyboard-selected {
+  background-color: #3b82f6;
+  color: white;
+}
+
+/* Ensure datepicker popup is above dashboard cards (and not clipped) */
+.react-datepicker-popper,
+.react-datepicker-popper-high {
+  z-index: 9999 !important;
+}
+
+/* Cuộn mượt cho table Chi tiết Hồ sơ NVBH trên mobile */
+.staff-table-scroll {
+  -webkit-overflow-scrolling: touch; /* momentum scroll trên iOS */
+  /* overscroll-behavior: contain;   KHÔNG dùng ở đây: sẽ chặn scroll xuống cả trang khi vuốt trong bảng */
+  scroll-behavior: smooth;
+  /* Giúp trình duyệt tối ưu layer cuộn (GPU) */
+  transform: translateZ(0);
+  backface-visibility: hidden;
+}
+
+/* Scroll hint cho bảng wide — fade trắng-mờ ở mép phải để user biết còn nội dung */
+.scroll-hint-x {
+  position: relative;
+}
+.scroll-hint-x::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 24px;
+  background: linear-gradient(to right, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.95));
+  pointer-events: none;
+  z-index: 1;
+}
+@media (min-width: 1024px) {
+  /* Desktop đủ chỗ → ẩn hint */
+  .scroll-hint-x::after { display: none; }
+}
+
+/* Bảng Sell out — mobile: cuộn ngang, không ép w-full (tránh chồng số) */
+.sell-out-table-scroll {
+  -webkit-overflow-scrolling: touch;
+  scroll-behavior: smooth;
+}
+
+/* Cũ: table-layout: fixed + col width — trên mobile bị co cột chồng chữ */
+.sell-out-reports-stack .sell-out-data-table {
+  width: max-content;
+  min-width: 100%;
+  table-layout: auto;
+}
+
+.sell-out-reports-stack col.sell-out-col-label {
+  min-width: 7.5rem;
+}
+
+.sell-out-reports-stack col.sell-out-col-month {
+  min-width: 8rem;
+}
+
+.sell-out-reports-stack col.sell-out-col-total {
+  min-width: 9rem;
+}
+
+.sell-out-reports-stack .sell-out-th-num,
+.sell-out-reports-stack .sell-out-td-num {
+  min-width: 8rem;
+}

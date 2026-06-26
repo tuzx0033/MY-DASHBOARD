@@ -1,4 +1,26 @@
-// --- DỮ LIỆU CỐ ĐỊNH (HARDCODED) ---
+// --- DỮ LIỆU MÔ PHỎNG (SCENARIO DATA) ---
+
+// Giả lập bối cảnh: Ngày 28/12, Cuối Quý 4. Áp lực chốt số.
+export const CURRENT_DATE = 28;
+export const DAYS_IN_MONTH = 31;
+export const REMAINING_DAYS = DAYS_IN_MONTH - CURRENT_DATE;
+
+// Dữ liệu mục tiêu tháng (Quy đổi từ Quý)
+export const MONTHLY_TARGET = 22000; // 22 Tỷ
+export const MONTHLY_ACTUAL = 0; // 19.8 Tỷ (Đang đạt 90%)
+export const GAP = MONTHLY_TARGET - MONTHLY_ACTUAL; // Còn thiếu 2.2 Tỷ
+export const REQUIRED_DAILY = GAP / (REMAINING_DAYS || 1); // Cần chạy 733tr/ngày
+export const CURRENT_AVG_DAILY = MONTHLY_ACTUAL / CURRENT_DATE; // Trung bình đang chạy 707tr/ngày
+
+// Dữ liệu biểu đồ Daily Sales cho Cháo Tổ Yến
+export const productDailyTrend = [
+  { day: '1', target: 700, actual: 680 }, { day: '5', target: 3500, actual: 3400 },
+  { day: '10', target: 7000, actual: 6900 }, { day: '15', target: 10500, actual: 9800 },
+  { day: '20', target: 14000, actual: 12500 }, { day: '25', target: 17500, actual: 16800 },
+  { day: '28', target: 19600, actual: 19800 }, // Hôm nay
+];
+
+// --- DỮ LIỆU CỐ ĐỊNH KHÁC ---
 
 export const trendDataQuarterly = [
   { name: 'Quý 2', sellIn: 16500000000, sellOut: 14200000000, growth: 0 }, 
@@ -25,16 +47,22 @@ export const categoryData = categoryDataRaw.map(cat => ({
   percent: parseFloat(((cat.value / totalCatVal) * 100).toFixed(1))
 }));
 
-export const distributorData = [
-  { id: 'NPP01', name: 'HƯƠNG TÙNG', region: 'Ninh Bình', target: 600, actual: 520, status: 'Active', phone: '0912.345.678', stockDays: 22, stockVal: 450 },
-  { id: 'NPP02', name: 'HÙNG DUYÊN', region: 'Thanh Hóa', target: 480, actual: 410, status: 'Active', phone: '0909.123.456', stockDays: 28, stockVal: 380 },
-  { id: 'NPP03', name: 'TRẦN VĂN KHƯƠNG', region: 'Nghệ An', target: 320, actual: 305, status: 'Active', phone: '0988.777.666', stockDays: 15, stockVal: 120 },
-  { id: 'NPP04', name: 'HOÀNG ĐẠT', region: 'Hà Tĩnh', target: 310, actual: 150, status: 'Warning', issues: ['Tồn kho cao (>45 ngày)', 'Doanh số giảm 50%'], phone: '0977.888.999', stockDays: 52, stockVal: 600 },
-  { id: 'NPP05', name: 'TRUNG TUYẾN', region: 'Quảng Bình', target: 300, actual: 280, status: 'Active', phone: '0933.444.555', stockDays: 20, stockVal: 180 },
-  { id: 'NPP06', name: 'QUANG MINH', region: 'Thanh Hóa', target: 300, actual: 120, status: 'Critical', issues: ['ASO thấp (<30%)', 'Nợ quá hạn'], phone: '0911.222.333', stockDays: 10, stockVal: 50 },
-  { id: 'NPP07', name: 'QUỲNH YẾN', region: 'Hà Nam', target: 270, actual: 260, status: 'Active', phone: '0944.555.666', stockDays: 25, stockVal: 200 },
-  { id: 'NPP08', name: 'NGUYỄN ĐỨC LỢI', region: 'Nghệ An', target: 270, actual: 180, status: 'Warning', issues: ['Chưa phủ MCP', 'Thiếu SKU chủ lực'], phone: '0966.777.888', stockDays: 35, stockVal: 250 },
+// Tự động tính toán progress cho NPP
+export const rawDistributorData = [
+  { id: 'NPP01', name: 'HƯƠNG TÙNG', region: 'Ninh Bình', target: 600, actual: 520, status: 'Active', phone: '0912.345.678', stockDays: 22, stockVal: 450, owner: 'ASM Tuấn' },
+  { id: 'NPP02', name: 'HÙNG DUYÊN', region: 'Thanh Hóa', target: 480, actual: 410, status: 'Active', phone: '0909.123.456', stockDays: 28, stockVal: 380, owner: 'ASM Tuấn' },
+  { id: 'NPP03', name: 'TRẦN VĂN KHƯƠNG', region: 'Nghệ An', target: 320, actual: 305, status: 'Active', phone: '0988.777.666', stockDays: 15, stockVal: 120, owner: 'ASM Bình' },
+  { id: 'NPP04', name: 'HOÀNG ĐẠT', region: 'Hà Tĩnh', target: 310, actual: 150, progress: 48, status: 'Warning', issues: ['Tồn kho cao (>45 ngày)', 'Doanh số giảm 50%'], phone: '0977.888.999', stockDays: 52, stockVal: 600, owner: 'ASM Bình' },
+  { id: 'NPP05', name: 'TRUNG TUYẾN', region: 'Quảng Bình', target: 300, actual: 280, status: 'Active', phone: '0933.444.555', stockDays: 20, stockVal: 180, owner: 'ASM Bình' },
+  { id: 'NPP06', name: 'QUANG MINH', region: 'Thanh Hóa', target: 300, actual: 120, progress: 40, status: 'Critical', issues: ['ASO thấp (<30%)', 'Nợ quá hạn'], phone: '0911.222.333', stockDays: 10, stockVal: 50, owner: 'ASM Tuấn' },
+  { id: 'NPP07', name: 'QUỲNH YẾN', region: 'Hà Nam', target: 270, actual: 260, status: 'Active', phone: '0944.555.666', stockDays: 25, stockVal: 200, owner: 'ASM Tuấn' },
+  { id: 'NPP08', name: 'NGUYỄN ĐỨC LỢI', region: 'Nghệ An', target: 270, actual: 180, progress: 66, status: 'Warning', issues: ['Chưa phủ MCP', 'Thiếu SKU chủ lực'], phone: '0966.777.888', stockDays: 35, stockVal: 250, owner: 'ASM Bình' },
 ];
+
+export const distributorData = rawDistributorData.map(npp => ({
+  ...npp,
+  progress: npp.progress || (npp.target ? Math.round((npp.actual / npp.target) * 100) : 0)
+}));
 
 export const managementHierarchy = [
   {
@@ -125,4 +153,8 @@ export const kpiData = {
   aso: { value: "65%", label: "ASO RATE", sub: "Target 70%", trend: "-5%", pos: false, pct: 65 },
   activeNV: { value: "92/98", label: "NHÂN SỰ", sub: "Active", trend: "94%", pos: true, pct: 94 },
 };
+
+
+
+
 
