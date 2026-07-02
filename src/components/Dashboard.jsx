@@ -1,38 +1,19 @@
-import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
-import { createPortal } from 'react-dom';
+import { useState, useEffect, useMemo, useRef, useCallback, lazy, Suspense } from 'react';
 import DatePicker from 'react-datepicker';
 import 'react-datepicker/dist/react-datepicker.css';
-import {
-  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
-  Cell, Scatter, ScatterChart, ReferenceLine, ComposedChart, Line, LabelList, AreaChart, Area, Treemap
-} from 'recharts';
-import {
-  AlertTriangle, Users, Package,
-  MapPin, ShoppingCart, UserCheck,
-  Activity, DollarSign, Layers, Briefcase,
-  Crown, Medal,
+import {  Package,
+  Activity, Layers, 
+  Crown, 
   ChevronRight, TrendingUp, AlertOctagon,
-  Filter, LayoutGrid, Zap, Target, Calendar, Flame, CheckCircle2, Inbox, Database, Lock, Maximize2,
+  LayoutGrid, Zap, Calendar, 
   Table2,
-  // Thêm icon cho nút menu mobile
-  Menu, X, MoreHorizontal,
-} from 'lucide-react';
-import {
-  trendDataQuarterly, trendDataMonthly, categoryData, distributorData,
-  managementHierarchy, kpiData, productDailyTrend,
-  CURRENT_DATE, REMAINING_DAYS, MONTHLY_TARGET, GAP, REQUIRED_DAILY, CURRENT_AVG_DAILY,
-} from '../data/constants.js';
-import {
-  getAllStaff,
-  getExecutiveState,
-  formatCurrencyAxis,
-  computeNiceAxisDomain,
-  normalizeAchievementPercent,
+  // Icon cho nút menu mobile
+  Menu, X,} from 'lucide-react';
+import {  categoryData, } from '../data/constants.js';
+import {  normalizeAchievementPercent,
   normalizePhoneForTel,
-  resolveExecutiveRemainingDays,
-} from '../utils/helpers.js';
-import {
-  getTargetMonth,
+  resolveExecutiveRemainingDays,} from '../utils/helpers.js';
+import {  getTargetMonth,
   getTargetDays,
   getTargetNpp,
   getTargetNv,
@@ -51,36 +32,38 @@ import {
   getXuhuongYear,
   getXuhuongMonth,
   getQuanLy,
-  getQuanLyNv,
-} from '../services/api.js';
-import { AlertBadge } from './AlertBadge.jsx';
-import { CallButton } from './CallButton.jsx';
-import { KPICard } from './KPICard.jsx';
+  getQuanLyNv,} from '../services/api.js';
 import { DrillDownModal } from './DrillDownModal.jsx';
-import SellOutReportsTab from './SellOutReportsTab.jsx';
-import SellInOutKpiPanel from './SellInOutKpiPanel.jsx';
-import ShopTreeSelect from './ShopTreeSelect.jsx';
-import CoverageReportTab from './CoverageReportTab.jsx';
 import ExecutiveTab from './tabs/ExecutiveTab.jsx';
-import StaffMatrixTab from './tabs/StaffMatrixTab.jsx';
-import AlertsTab from './tabs/AlertsTab.jsx';
-import OverviewTab from './tabs/OverviewTab.jsx';
-import TrendTab from './tabs/TrendTab.jsx';
-import LeadershipTab from './tabs/LeadershipTab.jsx';
-import ProductsTab from './tabs/ProductsTab.jsx';
 import SharedKpiPanel from './tabs/SharedKpiPanel.jsx';
+
+// Các tab ngoài mặc định: lazy — code chỉ tải khi mở tab lần đầu (giảm bundle ban đầu).
+// ExecutiveTab + SharedKpiPanel giữ static vì render ngay từ lần load đầu tiên.
+const SellOutReportsTab = lazy(() => import('./SellOutReportsTab.jsx'));
+const CoverageReportTab = lazy(() => import('./CoverageReportTab.jsx'));
+const StaffMatrixTab = lazy(() => import('./tabs/StaffMatrixTab.jsx'));
+const AlertsTab = lazy(() => import('./tabs/AlertsTab.jsx'));
+const OverviewTab = lazy(() => import('./tabs/OverviewTab.jsx'));
+const TrendTab = lazy(() => import('./tabs/TrendTab.jsx'));
+const LeadershipTab = lazy(() => import('./tabs/LeadershipTab.jsx'));
+const ProductsTab = lazy(() => import('./tabs/ProductsTab.jsx'));
+
+/** Fallback khi chunk tab đang tải (thường chỉ thoáng qua lần mở đầu tiên) */
+function TabLoadingFallback() {
+  return (
+    <div className="flex items-center justify-center py-20 text-slate-400 text-sm">
+      <span className="inline-block w-5 h-5 mr-3 rounded-full border-2 border-slate-300 border-t-indigo-500 animate-spin" aria-hidden />
+      Đang tải…
+    </div>
+  );
+}
 import { DashboardContext } from './dashboard/DashboardContext.js';
 import {
-  allStaffList, executiveState, NO_DATA_LABEL, CHART_NUMBER_LOCALE,
-  PERF_THUC_DAT_BAR_DEFAULT, PERF_THUC_DAT_BAR_SELECTED,
-  formatThucHienTrDong, formatVndShortAxis, computeNiceYAxis, sortQuanLyHighToLow,
-  QuanLyBarWithDataLabel, PerformancePerfLegendContent, PerformanceComposedChart,
-  QuanLyProgressBarChart, CategoryTreemapContent, formatPctThucDat, calcThucDatPct,
-  resolveThucDatPct, TopNppXAxisTick, isLineCoveredByBar, isLineCoveredByPct,
-  QuanLyLineDot, QuanLyLineActiveDot, TopNppLinePctLabel, estimateSvgTextWidth,
-  CategoryHorizontalBarShape, TopNppComposedChart, CategoryHorizontalBarChart,
   DatePickerPopperContainer,
 } from './dashboard/chartHelpers.jsx';
+import {
+  CHART_NUMBER_LOCALE,
+} from './dashboard/chartFormat.js';
 
 
 export default function Dashboard() {
@@ -183,121 +166,87 @@ export default function Dashboard() {
   });
   /** Cơ cấu ngành hàng (tab Ngành hàng) gộp theo các tháng đã chọn ở productsMonths */
   const [categoryProductsApi, setCategoryProductsApi] = useState(null);
-  /** Bộ lọc NPP cho cơ cấu ngành hàng: 'all' = tất cả; ngược lại là mã NPP (SHOP_CODE). */
-  const [selectedNpp, setSelectedNpp] = useState('all');
-  /** Danh sách mã NPP (gom từ get_tongquan_nganhhang PKG_TEST) để đổ dropdown. */
-  const [nppOptions, setNppOptions] = useState([]);
   /** Node cây đơn vị đang chọn (tree_shop_list): null = tất cả. { shopCode, label, descendantCodes:Set } */
   const [selectedShopNode, setSelectedShopNode] = useState(null);
-  /** Toàn bộ node cây (để dựng dropdown NPP theo tên trong phạm vi vùng đang chọn). */
-  const [shopNodes, setShopNodes] = useState([]);
-  /** Mã NPP đang chọn ở dropdown (''=tất cả NPP trong vùng). */
-  const [selectedNppCode, setSelectedNppCode] = useState('');
   /** Tab đang xem — khai báo sớm để các effect lazy-load tham chiếu trong deps. */
   const [activeTab, setActiveTab] = useState('executive');
 
-  /** Danh sách NPP (node lá) có TÊN, trong phạm vi vùng đang chọn (hoặc tất cả nếu chưa chọn vùng). */
-  const nppOptionsFromTree = useMemo(() => {
-    if (!shopNodes.length) return [];
-    const childrenByParent = new Map();
-    shopNodes.forEach((n) => {
-      if (!n.parentShopId) return;
-      if (!childrenByParent.has(n.parentShopId)) childrenByParent.set(n.parentShopId, []);
-      childrenByParent.get(n.parentShopId).push(n);
-    });
-    const isLeaf = (n) => !(childrenByParent.get(n.shopId)?.length);
-
-    let scope = shopNodes;
-    if (selectedShopNode?.shopId) {
-      const acc = [];
-      const walk = (id) => {
-        const self = shopNodes.find((n) => n.shopId === id);
-        if (self) acc.push(self);
-        (childrenByParent.get(id) || []).forEach((c) => walk(c.shopId));
-      };
-      walk(selectedShopNode.shopId);
-      scope = acc;
-    }
-    return scope
-      .filter(isLeaf)
-      .map((n) => ({ code: n.shopCode, name: n.name || n.shopCode }))
-      .filter((o) => o.code);
-  }, [shopNodes, selectedShopNode]);
-
-  // Gọi API DMS để lấy target tháng và target ngày
+  // Gọi API DMS cho tháng đang chọn — chạy SONG SONG (mỗi call lỗi độc lập):
+  // trước đây là chuỗi ~10 await tuần tự nên (1) chậm, (2) một API lỗi giữa chừng là
+  // toàn bộ phần sau không load. `cancelled` chặn race khi đổi tháng nhanh —
+  // response của tháng cũ về muộn sẽ không đè lên dữ liệu tháng mới.
   useEffect(() => {
-    const fetchData = async () => {
+    let cancelled = false;
+
+    setTargetApiError(null);
+    setQuanLyNvPanel(null);
+    setSelectedQuanLyAsm(null);
+    setQuanLyGsList([]);
+
+    // Format ngày từ selectedMonth: MM/yyyy → 1/M/yyyy (ngày 1 của tháng được chọn)
+    const [month] = selectedMonth.split('/');
+    const monthNoZero = month.replace(/^0+/, '') || month;
+    const dateForApi = `1/${monthNoZero}/${selectedYear}`;
+
+    /** Chạy 1 API rồi đổ state qua apply(); trả message lỗi (nếu có) để gom targetApiError.
+     *  Không throw → Promise.all không bị fail sớm, các API khác vẫn hoàn thành. */
+    const run = async (label, call, apply, onError) => {
       try {
-        setTargetApiError(null);
-        setQuanLyNvPanel(null);
-        setSelectedQuanLyAsm(null);
-        setQuanLyGsList([]);
+        const result = await call();
+        if (!cancelled) apply(result);
+        return null;
+      } catch (error) {
+        console.error(`Lỗi lấy dữ liệu từ DMS (${label}):`, error);
+        if (!cancelled && onError) onError(error);
+        return error?.message || `Không thể lấy dữ liệu từ DMS (${label})`;
+      }
+    };
 
-        // Format ngày từ selectedMonth và selectedYear: MM/yyyy → 1/M/yyyy (ngày 1 của tháng được chọn)
-        const [month] = selectedMonth.split('/');
-        const monthNoZero = month.replace(/^0+/, '') || month;
-        const dateForApi = `1/${monthNoZero}/${selectedYear}`;
-
-        // Gọi API target tháng - truyền null để tự động đọc shopid, staffid, role từ URL query string
-        const resultMonth = await getTargetMonth(null, null, null, dateForApi);
-        setMonthlyTargetApi(resultMonth.target);
-        setMonthlyActualApi(resultMonth.actual);
-        setGapApi(resultMonth.gap);
-        setPercentageApi(resultMonth.percentage);
-        setPendingApprovalApi(resultMonth.pendingApproval);
-
-        // Gọi API target ngày - truyền null để tự động đọc shopid, staffid, role từ URL query string
-        const resultDays = await getTargetDays(null, null, null, dateForApi);
-        // setRemainingDaysApi(resultDays.remainingDays); // API đôi khi trả CONLAINGAY theo tháng hệ thống, không theo tháng đang xem
-        setRemainingDaysApi(resolveExecutiveRemainingDays(selectedMonth, resultDays.remainingDays));
-        setTargetPerDayApi(resultDays.targetPerDay);
-        setShopCountApi(resultDays.shopCount);
-        setStaffCountApi(resultDays.staffCount);
-
-        // Gọi API NPP - truyền null để tự động đọc shopid, staffid, role từ URL query string
-        const nppList = await getTargetNpp(null, null, null, dateForApi);
-        setNppListApi(Array.isArray(nppList) ? nppList : []);
-
-        const mainTarget = await getTargetMain(null, null, null, dateForApi);
-        setMainTargetApi(mainTarget);
-
-        // Gọi API nhân viên yếu kém - truyền null để tự động đọc shopid, staffid, role từ URL query string
-        const staffList = await getTargetNv(null, null, null, dateForApi);
-        setStaffListApi(Array.isArray(staffList) ? staffList : []);
-
-        // Gọi API chi tiết NVBH (cho màn hình Đội ngũ NVBH)
-        const staffDetail = await getNvbhDetail(null, null, null, dateForApi);
-        setStaffDetailApi(Array.isArray(staffDetail) ? staffDetail : []);
-
-        // Gọi API tổng hợp NVBH (Excellent/Warning/Critical)
-        const staffSummary = await getNvbhTongHop(null, null, null, dateForApi);
-        setStaffSummaryApi(staffSummary);
-
-        // Gọi API Xu hướng sản phẩm trọng tâm
-        const productTrend = await getSpTrongTam(null, null, null, dateForApi, "1727");
-        setProductTrendApi(productTrend);
-
-        // Gọi API Cảnh báo
-        const canhBaoList = await getCanhBao(null, null, null, dateForApi);
-        setCanhBaoListApi(Array.isArray(canhBaoList) ? canhBaoList : []);
-
-        // Gọi API Top NPP (Hiệu suất NPP Top 8 trong tab Tổng quan)
-        const topNpp = await getTongQuanTopNpp(null, null, null, dateForApi, '8');
+    // Các tham số p1/p2/p3 truyền null để tự đọc shopid, staffid, role từ URL query string
+    const tasks = [
+      run('target tháng', () => getTargetMonth(null, null, null, dateForApi), (r) => {
+        setMonthlyTargetApi(r.target);
+        setMonthlyActualApi(r.actual);
+        setGapApi(r.gap);
+        setPercentageApi(r.percentage);
+        setPendingApprovalApi(r.pendingApproval);
+      }),
+      run('target ngày', () => getTargetDays(null, null, null, dateForApi), (r) => {
+        // API đôi khi trả CONLAINGAY theo tháng hệ thống, không theo tháng đang xem → chỉnh theo lịch
+        setRemainingDaysApi(resolveExecutiveRemainingDays(selectedMonth, r.remainingDays));
+        setTargetPerDayApi(r.targetPerDay);
+        setShopCountApi(r.shopCount);
+        setStaffCountApi(r.staffCount);
+      }),
+      run('NPP', () => getTargetNpp(null, null, null, dateForApi),
+        (r) => setNppListApi(Array.isArray(r) ? r : [])),
+      run('KPI chính', () => getTargetMain(null, null, null, dateForApi),
+        (r) => setMainTargetApi(r),
+        () => setMainTargetApi(null)),
+      run('nhân sự yếu kém', () => getTargetNv(null, null, null, dateForApi),
+        (r) => setStaffListApi(Array.isArray(r) ? r : [])),
+      run('chi tiết NVBH', () => getNvbhDetail(null, null, null, dateForApi),
+        (r) => setStaffDetailApi(Array.isArray(r) ? r : [])),
+      run('tổng hợp NVBH', () => getNvbhTongHop(null, null, null, dateForApi),
+        (r) => setStaffSummaryApi(r)),
+      run('SP trọng tâm', () => getSpTrongTam(null, null, null, dateForApi, '1727'),
+        (r) => setProductTrendApi(r)),
+      run('cảnh báo', () => getCanhBao(null, null, null, dateForApi),
+        (r) => setCanhBaoListApi(Array.isArray(r) ? r : [])),
+      run('Top NPP', () => getTongQuanTopNpp(null, null, null, dateForApi, '8'), (topNpp) => {
         if (Array.isArray(topNpp) && topNpp.length > 0) {
-          const mapped = topNpp.map(item => ({
+          setTopNppApi(topNpp.map((item) => ({
             name: item.name,
             // Giữ nguyên số gốc từ API (không làm tròn / chia đơn vị)
             actual: item.actual,
             target: item.target,
             pct: item.pct,
-          }));
-          setTopNppApi(mapped);
+          })));
         } else {
           setTopNppApi(null);
         }
-
-        // Gọi API cơ cấu ngành hàng (doughnut chart)
-        const cate = await getTongQuanNganhHang(null, null, null, dateForApi);
+      }),
+      run('cơ cấu ngành hàng', () => getTongQuanNganhHang(null, null, null, dateForApi), (cate) => {
         if (Array.isArray(cate) && cate.length > 0) {
           // Palette màu cho các ngành hàng thêm từ API (khi không có trong categoryData)
           const fallbackColors = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#06b6d4', '#84cc16', '#f97316', '#6366f1'];
@@ -318,15 +267,15 @@ export default function Dashboard() {
         } else {
           setCategoryApi(null);
         }
+      }),
+    ];
 
-      } catch (error) {
-        console.error('Lỗi lấy dữ liệu từ DMS:', error);
-        setTargetApiError(error.message || 'Không thể lấy dữ liệu từ DMS');
-        setMainTargetApi(null);
-      }
-    };
+    Promise.all(tasks).then((errors) => {
+      const firstError = errors.find(Boolean);
+      if (!cancelled && firstError) setTargetApiError(firstError);
+    });
 
-    fetchData();
+    return () => { cancelled = true; };
   }, [selectedMonth, selectedYear]); // Gọi lại khi tháng hoặc năm thay đổi (shopid, staffid, role tự đọc từ URL)
 
   // Tab Quản lý: Hiệu suất Sell out cấp khu vực (ASM) — load ĐỘC LẬP theo tháng đang chọn.
@@ -385,20 +334,9 @@ export default function Dashboard() {
         );
         if (cancelled) return;
 
-        // Danh sách NPP (mã) cho dropdown — gom từ TOÀN BỘ kết quả, KHÔNG phụ thuộc NPP đang chọn
-        // (để dropdown ổn định khi đổi lựa chọn).
-        const nppSet = new Set();
-        results.forEach((arr) => {
-          if (Array.isArray(arr)) arr.forEach((it) => { if (it.npp) nppSet.add(it.npp); });
-        });
-        if (!cancelled) setNppOptions(Array.from(nppSet).sort());
-
         // Gộp theo tên ngành hàng: cộng actual & target qua các tháng.
-        // Lọc theo NPP đang chọn ('all' = tất cả NPP).
-        // Lọc: ưu tiên NPP đã chọn ở dropdown; nếu không thì theo node cây (descendantCodes); null = tất cả.
-        const shopFilterCodes = selectedNppCode
-          ? new Set([selectedNppCode])
-          : (selectedShopNode?.descendantCodes || null);
+        // Lọc theo node cây đơn vị đang chọn (descendantCodes); null = tất cả.
+        const shopFilterCodes = selectedShopNode?.descendantCodes || null;
         const byName = new Map();
         results.forEach((arr) => {
           if (!Array.isArray(arr)) return;
@@ -441,7 +379,7 @@ export default function Dashboard() {
     return () => {
       cancelled = true;
     };
-  }, [productsMonths, selectedShopNode, selectedNppCode, activeTab]);
+  }, [productsMonths, selectedShopNode, activeTab]);
 
   // Xu hướng Sell-in/out: backend get_xuhuong_month trả window theo quý của p4
   // (p4=1/1..1/3 → T01-T03; p4=1/4..1/6 → T04-T06; ...). Gọi 4 lần, mỗi quý 1 lần
@@ -485,7 +423,7 @@ export default function Dashboard() {
 
   // Chỉ dùng dữ liệu từ API, không dùng dữ liệu mẫu
   // Nếu không có dữ liệu từ API, hiển thị empty state
-  const nppListToRender = nppListApi || [];
+  const nppListToRender = useMemo(() => nppListApi || [], [nppListApi]);
   /** Chỉ giữ NVBH có chỉ tiêu sell (targetRaw) > 0 — ĐỒNG BỘ với get_nvbh_tonghop ("NV có chỉ tiêu > 0").
    *  Dùng chung cho ma trận Scatter + bảng Chi tiết Hồ sơ NVBH + thẻ tổng → 3 chỗ luôn khớp số.
    *  Cũ: test /[1-9]/ trên chuỗi hiển thị (triệu, đã toFixed(1)) → NV chỉ tiêu nhỏ (<50k) bị làm tròn
@@ -538,8 +476,6 @@ export default function Dashboard() {
     };
   }, [nppListToRender]);
 
-  const [selectedRSM, setSelectedRSM] = useState(null);
-  const [selectedASM, setSelectedASM] = useState(null);
   const [modalData, setModalData] = useState(null);
   const [modalType, setModalType] = useState('');
   const [trendView, setTrendView] = useState('Quarter');
@@ -602,9 +538,6 @@ export default function Dashboard() {
     });
   }, [staffListApi, staffDetailApi, nppListApi]);
 
-  const currentASMData = selectedRSM ? selectedRSM.subordinates : [];
-  const currentSUPData = selectedASM ? selectedASM.subordinates : [];
-
   const openPanelFocus = (panelKey) => setExpandedPanel(panelKey);
   const closePanelFocus = () => setExpandedPanel(null);
 
@@ -622,9 +555,8 @@ export default function Dashboard() {
     }
 
     if (!payload) return;
-    if (type === 'RSM') { setSelectedRSM(payload); setSelectedASM(null); }
-    else if (type === 'ASM') { setSelectedASM(payload); }
-    else if (type === 'SUP' || type === 'NPP') { setModalData(payload); setModalType(type); }
+    // Chart hierarchy RSM/ASM cũ đã bỏ khi tách tab — giờ chỉ còn drill-down NPP/SUP mở modal
+    if (type === 'SUP' || type === 'NPP') { setModalData(payload); setModalType(type); }
   };
 
   /** Ẩn cảnh báo ASO thấp 0% — không có ý nghĩa hiển thị trên tab Cảnh báo */
@@ -681,33 +613,6 @@ export default function Dashboard() {
     } ${activeTab === tabKey ? activeClasses : idleClasses}`;
 
   const navLabelClass = isSidebarCollapsed ? 'lg:hidden' : '';
-
-  // Format tiền VND: 1 tỉ 684,5 triệu, 500 triệu, ...
-  const formatVndShort = (value) => {
-    const v = Number(value) || 0;
-    if (v >= 1_000_000) {
-      const ty = Math.floor(v / 1_000_000_000); // số tỉ
-      const remain = v % 1_000_000_000;
-      const trieuRaw = remain / 1_000_000;      // số triệu (có thể có .5)
-
-      const parts = [];
-      if (ty > 0) {
-        parts.push(`${ty} tỉ`);
-      }
-      if (trieuRaw > 0) {
-        const hasDecimal = Math.abs(trieuRaw - Math.round(trieuRaw)) > 1e-6;
-        const trieuText = trieuRaw.toLocaleString(CHART_NUMBER_LOCALE, {
-          minimumFractionDigits: hasDecimal ? 1 : 0,
-          maximumFractionDigits: 1,
-        });
-        parts.push(`${trieuText} triệu`);
-      }
-
-      if (parts.length > 0) return parts.join(' ');
-    }
-
-    return v.toLocaleString(CHART_NUMBER_LOCALE);
-  };
 
   // Format giá trị triệu đồng với 1 số thập phân (vd 1,234.5)
   const formatMillion1Decimal = (value) => {
@@ -787,7 +692,9 @@ export default function Dashboard() {
     try {
       const list = await getCanhBaoDetailAll(null, null, null, dateForApi, status, maCode);
       detailAlerts = Array.isArray(list) ? list : [];
-    } catch (_) { }
+    } catch {
+      // Cảnh báo chi tiết là phụ trợ — lỗi thì bỏ qua, modal vẫn mở với dữ liệu chính
+    }
 
     if (isNppAlert && maCode) {
       try {
@@ -846,30 +753,30 @@ export default function Dashboard() {
     setModalType('Cảnh báo');
   };
 
-  // Gom toàn bộ state/handler chia sẻ cho các tab con qua Context
+  // State/handler chia sẻ cho các tab con qua Context.
+  // CHỈ expose key các tab thực sự dùng (50 key) — trước đây bơm toàn bộ ~100 state/setter
+  // khiến contract không rõ ràng. Thêm key mới vào đây khi tab con cần.
   const __dashCtx = {
+    // KPI Điều hành (get_targer_month / get_targer_days)
     monthlyTargetApi, monthlyActualApi, gapApi, percentageApi, pendingApprovalApi,
-    hotspotLeftHeight, isLgUp, remainingDaysApi, targetPerDayApi, shopCountApi, staffCountApi,
-    nppListApi, staffListApi, staffDetailApi, staffSummaryApi, targetApiError, mainTargetApi,
-    productTrendApi, canhBaoListApi, topNppApi, categoryApi, trendQuarterlyApi, trendMonthlyApi,
-    quanLyAsmList, quanLyGsList, selectedQuanLyAsm, quanLyGsLoading, quanLyNvPanel,
-    selectedMonth, sellInOutMonths, productsMonths, categoryProductsApi, selectedNpp, nppOptions,
-    selectedShopNode, shopNodes, selectedNppCode, activeTab, selectedRSM, selectedASM,
-    modalData, modalType, trendView, isSidebarOpen, isSidebarCollapsed, expandedPanel,
-    setMonthlyTargetApi, setMonthlyActualApi, setGapApi, setPercentageApi, setPendingApprovalApi,
-    setHotspotLeftHeight, setIsLgUp, setRemainingDaysApi, setTargetPerDayApi, setShopCountApi, setStaffCountApi,
-    setNppListApi, setStaffListApi, setStaffDetailApi, setStaffSummaryApi, setTargetApiError, setMainTargetApi,
-    setProductTrendApi, setCanhBaoListApi, setTopNppApi, setCategoryApi, setTrendQuarterlyApi, setTrendMonthlyApi,
-    setQuanLyAsmList, setQuanLyGsList, setSelectedQuanLyAsm, setQuanLyGsLoading, setQuanLyNvPanel,
-    setSelectedMonth, setSellInOutMonths, setProductsMonths, setCategoryProductsApi, setSelectedNpp, setNppOptions,
-    setSelectedShopNode, setShopNodes, setSelectedNppCode, setActiveTab, setSelectedRSM, setSelectedASM,
-    setModalData, setModalType, setTrendView, setIsSidebarOpen, setIsSidebarCollapsed, setExpandedPanel,
-    alertsForCards, canhBaoListVisible, closeMobileSidebar, closePanelFocus, currentASMData, currentSUPData,
-    filterRealGsRows, formatMillion1Decimal, formatVndShort, getLeadershipDateForApi,
-    handleAlertDetailClick, handleAsmQuanLyClick, handleBarClick, handleGsQuanLyClick,
-    hotspotLeftObsRef, hotspotLeftRef, isHiddenAsoThapZero, navBtnClass, navLabelClass,
-    nppGroups, nppListToRender, nppOptionsFromTree, nvbhPerformanceSummary, openPanelFocus,
-    resolveBarRow, selectedYear, staffDetailListToRender, staffListToRender, staffScatterData, trendMonthlyPadded,
+    remainingDaysApi, targetPerDayApi, shopCountApi, staffCountApi, targetApiError,
+    // KPI hàng trên + dữ liệu tab
+    mainTargetApi, productTrendApi, topNppApi, categoryApi, categoryProductsApi,
+    trendQuarterlyApi, trendMonthlyPadded, nppListApi, staffListApi,
+    // Đội ngũ NVBH
+    nvbhPerformanceSummary, staffDetailListToRender, staffListToRender, staffScatterData,
+    // Tab Quản lý (ASM → GS → NVBH)
+    quanLyAsmList, quanLyGsList, selectedQuanLyAsm, quanLyGsLoading, quanLyNvPanel, setQuanLyNvPanel,
+    // Bộ lọc tháng / cây đơn vị / tab Ngành hàng
+    selectedMonth, productsMonths, setProductsMonths, selectedShopNode, setSelectedShopNode,
+    // Cảnh báo + điểm nóng
+    alertsForCards, nppGroups, handleAlertDetailClick,
+    // Xu hướng
+    trendView, setTrendView,
+    // Layout / focus mode / responsive
+    hotspotLeftHeight, hotspotLeftRef, isLgUp, expandedPanel, openPanelFocus, closePanelFocus,
+    // Handler chart + formatter
+    handleBarClick, handleAsmQuanLyClick, handleGsQuanLyClick, formatMillion1Decimal,
   };
 
   return (
@@ -905,15 +812,6 @@ export default function Dashboard() {
             <div className="bg-blue-600 p-1.5 rounded-lg mr-3"><Activity className="w-5 h-5 text-white" /></div>
             <span className={`font-extrabold text-lg text-slate-800 ${navLabelClass}`}>DMS BI</span>
           </div>
-          {/* Nút ba chấm cũ: giữ lại để tương thích thao tác trước đây */}
-          {/* <button
-            type="button"
-            className="hidden lg:inline-flex p-2 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
-            onClick={() => setIsSidebarCollapsed((prev) => !prev)}
-            title={isSidebarCollapsed ? 'Mở rộng menu' : 'Thu gọn menu'}
-          >
-            <MoreHorizontal className="w-4 h-4" />
-          </button> */}
         </div>
         <div className="p-4 space-y-1">
           <button
@@ -1057,6 +955,7 @@ export default function Dashboard() {
         </header>
 
         <div className="flex-1 overflow-y-auto p-3 sm:p-6 space-y-4 sm:space-y-6">
+          <Suspense fallback={<TabLoadingFallback />}>
 
           {/* MÀN HÌNH ĐIỀU HÀNH 3 PHÚT (EXECUTIVE VIEW) */}
           {activeTab === 'executive' && <ExecutiveTab />}
@@ -1093,6 +992,7 @@ export default function Dashboard() {
           {/* PRODUCTS TAB - KPI Sell-in/out chọn nhiều tháng (giống Báo cáo lũy tiến) + cơ cấu ngành hàng gộp theo các tháng đó */}
           {activeTab === 'products' && <ProductsTab />}
 
+          </Suspense>
         </div>
       </main>
 

@@ -489,7 +489,6 @@ export const getTargetNv = async (p1 = null, p2 = null, p3 = null, p4 = null) =>
     const rows = table?.RESULT_DATA || [];
 
     // Parse và format dữ liệu
-    const staffList = [];
     const byKey = new Map(); // Dedupe nếu có trùng
 
     for (const row of rows) {
@@ -815,7 +814,6 @@ function parseNvbhTongHopResultRow(row) {
     const totalWithTarget = Math.round(Math.max(0, n0));
     const ge90Count = Math.round(Math.max(0, Math.min(totalWithTarget, n1)));
     const fWarn = n3;
-    const fCrit = n4;
     const countTop = ge90Count;
     let countWarn = Math.round(totalWithTarget * fWarn);
     let countCrit = totalWithTarget - countTop - countWarn;

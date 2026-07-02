@@ -148,9 +148,8 @@ export default function CoverageReportTab() {
 
   useEffect(() => {
     let alive = true;
-    setLoading(true);
-    setError(null);
-
+    // loading=true / error=null đã là initial state; effect chỉ chạy 1 lần lúc mount
+    // nên không cần set lại (tránh setState đồng bộ trong effect gây cascading render).
     Promise.all([getDoPhuThang(), getDoPhuLuyke(), getNganhHangThang(), getNganhHangLuyke()])
       .then(([regionMonthly, regionCumulative, categoryMonthly, categoryCumulative]) => {
         if (!alive) return;

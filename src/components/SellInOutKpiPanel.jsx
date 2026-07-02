@@ -38,7 +38,7 @@ export default function SellInOutKpiPanel({ months: monthsProp, onMonthsChange, 
 
   const sellInOutSelectedDates = useMemo(
     () => monthKeysToSortedDates(sellInOutMonths),
-    [sellInOutMonthsKey]
+    [sellInOutMonths]
   );
 
   useEffect(() => {

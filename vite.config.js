@@ -4,6 +4,18 @@ import react from '@vitejs/plugin-react'
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],
+  build: {
+    rollupOptions: {
+      output: {
+        // Tách vendor lớn thành chunk riêng: cache lâu dài giữa các lần deploy
+        // (đổi code app không làm khách tải lại recharts/react).
+        manualChunks: {
+          recharts: ['recharts'],
+          datepicker: ['react-datepicker'],
+        },
+      },
+    },
+  },
   server: {
     proxy: {
       // Proxy cho DMS API để tránh lỗi CORS

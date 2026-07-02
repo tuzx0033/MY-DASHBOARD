@@ -1,7 +1,7 @@
 import { AlertTriangle, Crown, X, Package, Users, ThumbsDown, ThumbsUp, AlertCircle, MessageCircle } from 'lucide-react';
 import { CallButton } from './CallButton.jsx';
 
-export const DrillDownModal = ({ isOpen, onClose, title, data, type }) => {
+export const DrillDownModal = ({ isOpen, onClose, data, type }) => {
   if (!isOpen || !data) return null;
   const isGood = (data.progress || 0) >= 80;
   const passedStaff = data.subordinates ? data.subordinates.filter(s => s.progress >= 80) : [];

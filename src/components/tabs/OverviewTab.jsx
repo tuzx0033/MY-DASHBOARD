@@ -6,80 +6,23 @@
  *   (5 KPI phía trên do SharedKpiPanel render — get_targer_main)
  * (Data fetch ở Dashboard.jsx → vào tab qua DashboardContext.)
  */
-import { createPortal } from 'react-dom';
-import DatePicker from 'react-datepicker';
+import {  Tooltip, ResponsiveContainer,
+  Treemap} from 'recharts';
+import {  Maximize2, X, } from 'lucide-react';
 import {
-  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
-  Cell, Scatter, ScatterChart, ReferenceLine, ComposedChart, Line, LabelList, AreaChart, Area, Treemap
-} from 'recharts';
-import {
-  AlertTriangle, Users, Package, MapPin, ShoppingCart, UserCheck,
-  Activity, DollarSign, Layers, Briefcase, Crown, Medal,
-  ChevronRight, TrendingUp, AlertOctagon, Filter, LayoutGrid, Zap, Target,
-  Calendar, Flame, CheckCircle2, Inbox, Database, Lock, Maximize2, Table2, Menu, X, MoreHorizontal,
-} from 'lucide-react';
-import {
-  trendDataQuarterly, trendDataMonthly, categoryData, distributorData,
-  managementHierarchy, kpiData, productDailyTrend,
-  CURRENT_DATE, REMAINING_DAYS, MONTHLY_TARGET, GAP, REQUIRED_DAILY, CURRENT_AVG_DAILY,
-} from '../../data/constants.js';
-import {
-  getAllStaff, getExecutiveState, formatCurrencyAxis, computeNiceAxisDomain,
-  normalizeAchievementPercent, normalizePhoneForTel, resolveExecutiveRemainingDays,
-} from '../../utils/helpers.js';
-import {
-  getTargetMonth, getTargetDays, getTargetNpp, getTargetNv, getTargetMain,
-  getNvbhDetail, getNvbhTongHop, computeNvbhPerformanceSummary, getSpTrongTam,
-  getTongQuanTopNpp, getTongQuanNganhHang, getTongQuanNganhHangNpp,
-  getCanhBao, getCanhBaoDetailNpp, getCanhBaoDetailNv, getCanhBaoDetailAll,
-  getXuhuongYear, getXuhuongMonth, getQuanLy, getQuanLyNv,
-} from '../../services/api.js';
-import { AlertBadge } from '../AlertBadge.jsx';
-import { CallButton } from '../CallButton.jsx';
-import { KPICard } from '../KPICard.jsx';
-import { DrillDownModal } from '../DrillDownModal.jsx';
-import SellOutReportsTab from '../SellOutReportsTab.jsx';
-import SellInOutKpiPanel from '../SellInOutKpiPanel.jsx';
-import ShopTreeSelect from '../ShopTreeSelect.jsx';
-import CoverageReportTab from '../CoverageReportTab.jsx';
-import {
-  allStaffList, executiveState, NO_DATA_LABEL, CHART_NUMBER_LOCALE,
-  PERF_THUC_DAT_BAR_DEFAULT, PERF_THUC_DAT_BAR_SELECTED,
-  formatThucHienTrDong, formatVndShortAxis, computeNiceYAxis, sortQuanLyHighToLow,
-  QuanLyBarWithDataLabel, PerformancePerfLegendContent, PerformanceComposedChart,
-  QuanLyProgressBarChart, CategoryTreemapContent, formatPctThucDat, calcThucDatPct,
-  resolveThucDatPct, TopNppXAxisTick, isLineCoveredByBar, isLineCoveredByPct,
-  QuanLyLineDot, QuanLyLineActiveDot, TopNppLinePctLabel, estimateSvgTextWidth,
-  CategoryHorizontalBarShape, TopNppComposedChart, CategoryHorizontalBarChart,
-  DatePickerPopperContainer,
+  CategoryTreemapContent, TopNppComposedChart,
 } from '../dashboard/chartHelpers.jsx';
+import {
+  NO_DATA_LABEL, formatThucHienTrDong, formatPctThucDat,
+} from '../dashboard/chartFormat.js';
 import { useDashboard } from '../dashboard/DashboardContext.js';
 
 export default function OverviewTab() {
-  const {
-    monthlyTargetApi, monthlyActualApi, gapApi, percentageApi, pendingApprovalApi,
-    hotspotLeftHeight, isLgUp, remainingDaysApi, targetPerDayApi, shopCountApi, staffCountApi,
-    nppListApi, staffListApi, staffDetailApi, staffSummaryApi, targetApiError, mainTargetApi,
-    productTrendApi, canhBaoListApi, topNppApi, categoryApi, trendQuarterlyApi, trendMonthlyApi,
-    quanLyAsmList, quanLyGsList, selectedQuanLyAsm, quanLyGsLoading, quanLyNvPanel,
-    selectedMonth, sellInOutMonths, productsMonths, categoryProductsApi, selectedNpp, nppOptions,
-    selectedShopNode, shopNodes, selectedNppCode, activeTab, selectedRSM, selectedASM,
-    modalData, modalType, trendView, isSidebarOpen, isSidebarCollapsed, expandedPanel, categoryLegendExpanded,
-    setMonthlyTargetApi, setMonthlyActualApi, setGapApi, setPercentageApi, setPendingApprovalApi,
-    setHotspotLeftHeight, setIsLgUp, setRemainingDaysApi, setTargetPerDayApi, setShopCountApi, setStaffCountApi,
-    setNppListApi, setStaffListApi, setStaffDetailApi, setStaffSummaryApi, setTargetApiError, setMainTargetApi,
-    setProductTrendApi, setCanhBaoListApi, setTopNppApi, setCategoryApi, setTrendQuarterlyApi, setTrendMonthlyApi,
-    setQuanLyAsmList, setQuanLyGsList, setSelectedQuanLyAsm, setQuanLyGsLoading, setQuanLyNvPanel,
-    setSelectedMonth, setSellInOutMonths, setProductsMonths, setCategoryProductsApi, setSelectedNpp, setNppOptions,
-    setSelectedShopNode, setShopNodes, setSelectedNppCode, setActiveTab, setSelectedRSM, setSelectedASM,
-    setModalData, setModalType, setTrendView, setIsSidebarOpen, setIsSidebarCollapsed, setExpandedPanel, setCategoryLegendExpanded,
-    alertsForCards, canhBaoListVisible, closeMobileSidebar, closePanelFocus, currentASMData, currentSUPData,
-    filterRealGsRows, formatMillion1Decimal, formatVndShort, getLeadershipDateForApi,
-    handleAlertDetailClick, handleAsmQuanLyClick, handleBarClick, handleGsQuanLyClick,
-    hotspotLeftObsRef, hotspotLeftRef, isHiddenAsoThapZero, navBtnClass, navLabelClass,
-    nppGroups, nppListToRender, nppOptionsFromTree, nvbhPerformanceSummary, openPanelFocus,
-    resolveBarRow, selectedYear, staffDetailListToRender, staffListToRender, staffScatterData, trendMonthlyPadded,
-  } = useDashboard();
+  const {    topNppApi, categoryApi, 
+    expandedPanel, 
+    closePanelFocus, 
+    handleBarClick, 
+    openPanelFocus,} = useDashboard();
 
   return (
             // grid cũ: "grid grid-cols-3 gap-6"
