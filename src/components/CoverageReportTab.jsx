@@ -8,13 +8,8 @@
  * Chỉ số = COUNT DISTINCT(Mã KH). Lũy tiến đếm distinct trên union các tháng (KHÔNG cộng dồn).
  * Dữ liệu lấy từ API; nếu API lỗi/trống thì fallback DỮ LIỆU MẪU (badge "Dữ liệu mẫu").
  */
-import { useEffect, useMemo, useState } from 'react';
-import {
-  getDoPhuThang,
-  getDoPhuLuyke,
-  getNganhHangThang,
-  getNganhHangLuyke,
-} from '../services/api.js';
+import { useMemo } from 'react';
+import { useCoverageTables } from '../hooks/dmsQueries.js';
 
 const DISPLAY_YEAR = 2026;
 const ALL_MONTH_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'];
@@ -142,32 +137,7 @@ function CoverageTable({ title, firstColHeader, rows, monthKeys, isMock }) {
 }
 
 export default function CoverageReportTab() {
-  const [data, setData] = useState(null); // { regionMonthly, regionCumulative, categoryMonthly, categoryCumulative }
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-
-  useEffect(() => {
-    let alive = true;
-    // loading=true / error=null đã là initial state; effect chỉ chạy 1 lần lúc mount
-    // nên không cần set lại (tránh setState đồng bộ trong effect gây cascading render).
-    Promise.all([getDoPhuThang(), getDoPhuLuyke(), getNganhHangThang(), getNganhHangLuyke()])
-      .then(([regionMonthly, regionCumulative, categoryMonthly, categoryCumulative]) => {
-        if (!alive) return;
-        setData({ regionMonthly, regionCumulative, categoryMonthly, categoryCumulative });
-      })
-      .catch((err) => {
-        if (!alive) return;
-        console.error('CoverageReportTab fetch failed:', err);
-        setError(err);
-      })
-      .finally(() => {
-        if (alive) setLoading(false);
-      });
-
-    return () => {
-      alive = false;
-    };
-  }, []);
+  const { data, isLoading: loading, error } = useCoverageTables();
 
   // Có dữ liệu thật khi ít nhất 1 bảng trả về dòng; nếu không → fallback mock.
   const hasRealData = useMemo(() => {

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import DatePicker from 'react-datepicker';
 import 'react-datepicker/dist/react-datepicker.css';
@@ -8,7 +8,7 @@ import {
   monthKeysToSortedDates,
   sortMonthKeysChronologically,
 } from '../utils/sellInOutKpi.js';
-import { getTongQuanDs } from '../services/api.js';
+import { useSellInOutMain } from '../hooks/dmsQueries.js';
 import { KPICard } from './KPICard.jsx';
 
 const NO_DATA_LABEL = 'Không có dữ liệu vui lòng chọn tháng khác hoặc liên hệ admin.';
@@ -29,69 +29,41 @@ export default function SellInOutKpiPanel({ months: monthsProp, onMonthsChange, 
   const sellInOutMonths = monthsProp ?? internalMonths;
   const setSellInOutMonths = onMonthsChange ?? setInternalMonths;
 
-  const [sellInOutMainApi, setSellInOutMainApi] = useState(null);
-
-  const sellInOutMonthsKey = useMemo(
-    () => sortMonthKeysChronologically(sellInOutMonths).join('|'),
-    [sellInOutMonths]
-  );
-
   const sellInOutSelectedDates = useMemo(
     () => monthKeysToSortedDates(sellInOutMonths),
     [sellInOutMonths]
   );
 
-  useEffect(() => {
-    let cancelled = false;
-    const loadSellInOutMain = async () => {
-      try {
-        const keys = sellInOutMonthsKey.split('|').filter(Boolean);
-        if (keys.length === 0) {
-          if (!cancelled) setSellInOutMainApi(null);
-          return;
-        }
-        const rows = await Promise.all(
-          keys.map((key) => {
-            const [month, year] = key.split('/');
-            const dateForApi = `1/${parseInt(month, 10)}/${parseInt(year, 10)}`;
-            return getTongQuanDs(null, null, null, dateForApi, shopCode || '');
-          })
-        );
-        if (cancelled) return;
+  // Fetch get_tongquan_ds cho từng tháng đã chọn (query cache theo tháng+shopCode).
+  const sellInOutMonthsKey = useMemo(
+    () => sortMonthKeysChronologically(sellInOutMonths).join('|'),
+    [sellInOutMonths]
+  );
+  const { data: sellInOutRows } = useSellInOutMain(
+    useMemo(() => sellInOutMonthsKey.split('|').filter(Boolean), [sellInOutMonthsKey]),
+    shopCode
+  );
 
-        const valid = rows.filter(Boolean);
-        if (valid.length === 0) {
-          setSellInOutMainApi(null);
-          return;
-        }
-
-        // Cộng dồn nhiều tháng: tổng chỉ tiêu & thực hiện; % = thực hiện / chỉ tiêu; tăng trưởng = trung bình.
-        let inT = 0, inA = 0, outT = 0, outA = 0;
-        const inG = [], outG = [];
-        for (const r of valid) {
-          inT += r.sellIn.target; inA += r.sellIn.actual;
-          outT += r.sellOut.target; outA += r.sellOut.actual;
-          inG.push(r.sellIn.growth); outG.push(r.sellOut.growth);
-        }
-        const fmt = (n) => Math.round(n).toLocaleString('en-US');
-        const pct = (a, t) => (t > 0 ? `${Math.round((a / t) * 1000) / 10}%` : '0%');
-        const avg = (arr) =>
-          arr.length ? Math.round((arr.reduce((x, y) => x + y, 0) / arr.length) * 100) / 100 : 0;
-
-        setSellInOutMainApi({
-          sellIn: { value: fmt(inA), pct: pct(inA, inT), growth: `${avg(inG)}%` },
-          sellOut: { value: fmt(outA), pct: pct(outA, outT), growth: `${avg(outG)}%` },
-        });
-      } catch (e) {
-        console.error('Lỗi KPI Sell-in/out (theo tháng đã chọn):', e);
-        if (!cancelled) setSellInOutMainApi(null);
-      }
+  // Cộng dồn nhiều tháng: tổng chỉ tiêu & thực hiện; % = thực hiện / chỉ tiêu; tăng trưởng = trung bình.
+  const sellInOutMainApi = useMemo(() => {
+    const valid = Array.isArray(sellInOutRows) ? sellInOutRows.filter(Boolean) : [];
+    if (valid.length === 0) return null;
+    let inT = 0, inA = 0, outT = 0, outA = 0;
+    const inG = [], outG = [];
+    for (const r of valid) {
+      inT += r.sellIn.target; inA += r.sellIn.actual;
+      outT += r.sellOut.target; outA += r.sellOut.actual;
+      inG.push(r.sellIn.growth); outG.push(r.sellOut.growth);
+    }
+    const fmt = (n) => Math.round(n).toLocaleString('en-US');
+    const pct = (a, t) => (t > 0 ? `${Math.round((a / t) * 1000) / 10}%` : '0%');
+    const avg = (arr) =>
+      arr.length ? Math.round((arr.reduce((x, y) => x + y, 0) / arr.length) * 100) / 100 : 0;
+    return {
+      sellIn: { value: fmt(inA), pct: pct(inA, inT), growth: `${avg(inG)}%` },
+      sellOut: { value: fmt(outA), pct: pct(outA, outT), growth: `${avg(outG)}%` },
     };
-    loadSellInOutMain();
-    return () => {
-      cancelled = true;
-    };
-  }, [sellInOutMonthsKey, shopCode]);
+  }, [sellInOutRows]);
 
   return (
     <div className="space-y-3">

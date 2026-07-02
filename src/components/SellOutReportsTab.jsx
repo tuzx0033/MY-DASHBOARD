@@ -1,16 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { getSellOutDisplayYear } from '../data/sellOutTablesMock.js';
 import {
   formatIntegerVi,
   getVisibleSellOutMonthKeys,
   sumRowAcrossMonths,
 } from '../utils/sellOutTableAggregation.js';
-import {
-  getLuytienDs,
-  getLuytienDsNganhhang,
-  getLuytienTangtruong,
-  getLuytienTangtruongNganhhang,
-} from '../services/api.js';
+import { useLuytienTables } from '../hooks/dmsQueries.js';
 import { buildSellOutTableFromApiRows, emptySellOutTable } from '../utils/sellOutLuytienApi.js';
 import SellInOutKpiPanel from './SellInOutKpiPanel.jsx';
 
@@ -210,57 +205,26 @@ function GrowthTable({ title, rowDefs, firstColHeader, dataByMonth, monthKeys, l
 }
 
 export default function SellOutReportsTab({ sellInOutMonths, onSellInOutMonthsChange }) {
-  const [regionRevenue, setRegionRevenue] = useState(() => emptySellOutTable());
-  const [regionGrowth, setRegionGrowth] = useState(() => emptySellOutTable());
-  const [categoryRevenue, setCategoryRevenue] = useState(() => emptySellOutTable());
-  const [categoryGrowth, setCategoryGrowth] = useState(() => emptySellOutTable());
-  const [tablesLoading, setTablesLoading] = useState(true);
-  const [tablesError, setTablesError] = useState(null);
+  const { data: rawTables, isLoading: tablesLoading, error: tablesQueryError } = useLuytienTables();
+  const tablesError = tablesQueryError?.message || null;
 
-  useEffect(() => {
-    let cancelled = false;
-
-    const loadTables = async () => {
-      setTablesLoading(true);
-      setTablesError(null);
-      try {
-        const [dsRows, ttRows, dsNganhRows, ttNganhRows] = await Promise.all([
-          getLuytienDs(),
-          getLuytienTangtruong(),
-          getLuytienDsNganhhang(),
-          getLuytienTangtruongNganhhang(),
-        ]);
-
-        if (cancelled) return;
-
-        const regionRev = buildSellOutTableFromApiRows(dsRows, 'revenue');
-        const regionGr = buildSellOutTableFromApiRows(ttRows, 'growth');
-        const catRev = buildSellOutTableFromApiRows(dsNganhRows, 'revenue');
-        const catGr = buildSellOutTableFromApiRows(ttNganhRows, 'growth');
-
-        setRegionRevenue(regionRev);
-        setRegionGrowth(regionGr);
-        setCategoryRevenue(catRev);
-        setCategoryGrowth(catGr);
-      } catch (e) {
-        console.error('Lỗi tải bảng lũy tiến:', e);
-        if (!cancelled) {
-          setTablesError(e.message || 'Không thể tải dữ liệu lũy tiến');
-          setRegionRevenue(emptySellOutTable());
-          setRegionGrowth(emptySellOutTable());
-          setCategoryRevenue(emptySellOutTable());
-          setCategoryGrowth(emptySellOutTable());
-        }
-      } finally {
-        if (!cancelled) setTablesLoading(false);
-      }
+  // Parse RESULT_DATA → format bảng. Query lỗi/chưa có → bảng rỗng.
+  const { regionRevenue, regionGrowth, categoryRevenue, categoryGrowth } = useMemo(() => {
+    if (!rawTables) {
+      return {
+        regionRevenue: emptySellOutTable(),
+        regionGrowth: emptySellOutTable(),
+        categoryRevenue: emptySellOutTable(),
+        categoryGrowth: emptySellOutTable(),
+      };
+    }
+    return {
+      regionRevenue: buildSellOutTableFromApiRows(rawTables.dsRows, 'revenue'),
+      regionGrowth: buildSellOutTableFromApiRows(rawTables.ttRows, 'growth'),
+      categoryRevenue: buildSellOutTableFromApiRows(rawTables.dsNganhRows, 'revenue'),
+      categoryGrowth: buildSellOutTableFromApiRows(rawTables.ttNganhRows, 'growth'),
     };
-
-    loadTables();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  }, [rawTables]);
 
   const regionRows = useMemo(() => regionRevenue.rowDefs, [regionRevenue]);
   const categoryRows = useMemo(() => categoryRevenue.rowDefs, [categoryRevenue]);

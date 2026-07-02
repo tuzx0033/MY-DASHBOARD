@@ -7,7 +7,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, ChevronRight, Building2, X } from 'lucide-react';
-import { getTreeShopList } from '../services/api.js';
+import { useTreeShopList } from '../hooks/dmsQueries.js';
 
 /** Gom shopCode của mọi node lá (không có con) nằm dưới nodeId (gồm cả chính nó nếu là lá) */
 function collectDescendantLeafCodes(nodeId, childrenByParent, nodeById) {
@@ -84,29 +84,19 @@ function TreeNode({ node, childrenByParent, nodeById, expanded, onToggle, onPick
 }
 
 export default function ShopTreeSelect({ value, onChange, onNodesLoaded }) {
-  const [nodes, setNodes] = useState([]);
   const [open, setOpen] = useState(false);
   const [expanded, setExpanded] = useState(() => new Set());
-  const [error, setError] = useState('');
   const ref = useRef(null);
 
+  const { data: nodes = [], isError } = useTreeShopList();
+  const error = isError ? 'Không tải được danh sách đơn vị.' : '';
+
+  // Đẩy danh sách node lên cha (ProductsTab dùng để lọc) khi tải xong.
   useEffect(() => {
-    let cancelled = false;
-    getTreeShopList()
-      .then((list) => {
-        if (cancelled) return;
-        const arr = Array.isArray(list) ? list : [];
-        setNodes(arr);
-        onNodesLoaded?.(arr);
-      })
-      .catch(() => {
-        if (!cancelled) setError('Không tải được danh sách đơn vị.');
-      });
-    return () => {
-      cancelled = true;
-    };
+    if (nodes.length) onNodesLoaded?.(nodes);
+    // onNodesLoaded ổn định (setState của cha); chỉ chạy lại khi nodes đổi.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [nodes]);
 
   useEffect(() => {
     const onClickOutside = (e) => {
