@@ -31,6 +31,18 @@ const DMS_PHP_PROXY = './dms-call-api.php';
 const USE_PKG_TEST_QUANLY = true;
 const QUANLY_PKG = USE_PKG_TEST_QUANLY ? 'DMS.PKG_TEST' : 'DMS.PKG_DASHBOARD';
 
+// ============================================================================
+// THAM SỐ TEST LOCALHOST — sửa TẠI ĐÂY khi cần test user/shop khác.
+// Chỉ áp dụng khi chạy localhost/127.0.0.1 và URL KHÔNG truyền param;
+// truyền ?shopid=...&staffid=...&role=... trên URL vẫn override được.
+// ============================================================================
+const LOCAL_TEST_PARAMS = {
+  shopid: '4042',
+  staffid: '7667',
+  userid: '7834', // giữ = staffid (code đọc staffid trước, userid là fallback)
+  role: 'RSM',
+};
+
 const getDmsApiBaseURL = () => {
   if (import.meta.env.DEV) {
     return '/api/dms';
@@ -76,14 +88,30 @@ const parsePercentage = (value) => {
  */
 const normalizeMonthTargetPercent = (n) => normalizeAchievementPercent(n);
 
+const isLocalhost = () =>
+  ['localhost', '127.0.0.1'].includes(window.location.hostname);
+
 /**
- * Lấy giá trị từ URL parameters
+ * Lấy giá trị từ URL parameters.
+ * Trên localhost, nếu URL không có param thì fallback về LOCAL_TEST_PARAMS.
  * @param {string} key - Tên tham số cần lấy
  * @returns {string|null} Giá trị từ URL hoặc null nếu không tìm thấy
  */
 const getFromURL = (key) => {
   const params = new URLSearchParams(window.location.search);
-  return params.get(key) || params.get(key.toLowerCase()) || params.get(key.toUpperCase()) || null;
+  const value =
+    params.get(key) || params.get(key.toLowerCase()) || params.get(key.toUpperCase()) || null;
+  if (value !== null) return value;
+  return isLocalhost() ? LOCAL_TEST_PARAMS[key.toLowerCase()] ?? null : null;
+};
+
+/**
+ * Role đăng nhập lấy từ URL (?role=GS/ASM/...), chuẩn hoá về chữ hoa.
+ * @returns {string|null} 'GS', 'ASM', ... hoặc null nếu URL không có role
+ */
+export const getUserRole = () => {
+  const role = getFromURL('role');
+  return role ? role.trim().toUpperCase() : null;
 };
 
 /**
@@ -537,8 +565,8 @@ export const getTargetNv = async (p1 = null, p2 = null, p3 = null, p4 = null) =>
  */
 export const getTargetMain = async (p1 = null, p2 = null, p3 = null, p4 = null) => {
   try {
-    if (p1 === null) p1 = getFromURL('shopid') || '4042';
-    if (p2 === null) p2 = getFromURL('staffid') || getFromURL('userid') || '7667';
+    if (p1 === null) p1 = getFromURL('shopid') || '4085';
+    if (p2 === null) p2 = getFromURL('staffid') || getFromURL('userid') || '7834';
     if (p3 === null) p3 = getFromURL('role') || 'GS';
 
     if (!p4) {

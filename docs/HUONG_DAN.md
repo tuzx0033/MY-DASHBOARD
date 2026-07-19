@@ -69,7 +69,7 @@ my-dashboard/
 ├── src/
 │   ├── App.jsx          # Component chính
 │   ├── main.jsx         # Entry point
-│   ├── index.css        # CSS chính (Tailwind)
+│   ├── index.css        # CSS chính (Tailwind.css)
 │   └── ...
 ├── public/              # Static files
 ├── dist/               # Build output (sau khi chạy npm run build)

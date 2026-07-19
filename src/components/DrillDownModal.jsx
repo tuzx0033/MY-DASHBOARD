@@ -166,7 +166,7 @@ export const DrillDownModal = ({ isOpen, onClose, data, type }) => {
                             </div>
                             <div className="flex items-center gap-2">
                               <div className="text-sm font-bold text-emerald-600">{sub.progress}%</div>
-                              <CallButton phone={sub.phone} label="Gọi" className="text-[10px] py-1 px-2 bg-white border border-blue-200 text-blue-600 hover:bg-blue-50" />
+                              <CallButton phone={sub.phone} label="Gọi điện" className="text-[10px] py-1 px-2 bg-white border border-blue-200 text-blue-600 hover:bg-blue-50" />
                             </div>
                           </div>
                           <div className="flex gap-4 text-[10px] text-slate-500 mt-1">

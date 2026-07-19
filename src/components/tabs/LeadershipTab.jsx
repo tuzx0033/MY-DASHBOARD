@@ -16,17 +16,22 @@ import {
   NO_DATA_LABEL, PERF_THUC_DAT_BAR_DEFAULT, PERF_THUC_DAT_BAR_SELECTED,
 } from '../dashboard/chartFormat.js';
 import { useDashboard } from '../dashboard/DashboardContext.js';
+import { getUserRole } from '../../services/api.js';
 
 export default function LeadershipTab() {
   const {    quanLyAsmList, quanLyGsList, selectedQuanLyAsm, quanLyGsLoading, quanLyNvPanel,
-    selectedMonth, 
+    selectedMonth,
     setQuanLyNvPanel,
-    formatMillion1Decimal, 
+    formatMillion1Decimal,
     handleAsmQuanLyClick, handleGsQuanLyClick,} = useDashboard();
+
+  // Role GS chỉ quản lý trong phạm vi của mình → ẩn chart cấp khu vực (ASM).
+  const isGsRole = getUserRole() === 'GS';
 
   return (
             <div className="space-y-4 sm:space-y-6">
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
+                {!isGsRole && (
                 <div className="bg-white p-3 sm:p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col min-h-[22rem] h-[22rem] sm:min-h-[26rem] sm:h-[26rem]">
                   <h3 className="font-bold text-slate-700 mb-2 flex items-center gap-2 shrink-0">
                     <Medal className="w-4 h-4 text-sky-500" />Hiệu suất Sell out cấp khu vực (ASM)
@@ -55,7 +60,8 @@ export default function LeadershipTab() {
                     </div>
                   )}
                 </div>
-                <div className={`bg-white p-3 sm:p-5 rounded-xl border shadow-sm flex flex-col min-h-[22rem] h-[22rem] sm:min-h-[26rem] sm:h-[26rem] transition-all ${selectedQuanLyAsm ? 'border-slate-200' : 'border-slate-100'}`}>
+                )}
+                <div className={`bg-white p-3 sm:p-5 rounded-xl border shadow-sm flex flex-col min-h-[22rem] h-[22rem] sm:min-h-[26rem] sm:h-[26rem] transition-all ${selectedQuanLyAsm ? 'border-slate-200' : 'border-slate-100'} ${isGsRole ? 'lg:col-span-2' : ''}`}>
                   <h3 className="font-bold text-slate-700 mb-2 flex items-center gap-2 shrink-0">
                     <Briefcase className="w-4 h-4 text-emerald-500" />
                     <span className="truncate">
@@ -74,7 +80,9 @@ export default function LeadershipTab() {
                     <div className="flex flex-1 items-center justify-center text-sm text-slate-400 text-center px-4">
                       {selectedQuanLyAsm
                         ? `Không có GS nào thuộc ${selectedQuanLyAsm.name}.`
-                        : 'Bấm vào 1 cột ASM bên trái để xem danh sách GS.'}
+                        : isGsRole
+                          ? NO_DATA_LABEL
+                          : 'Bấm vào 1 cột ASM bên trái để xem danh sách GS.'}
                     </div>
                   ) : (
                     <div className="flex-1 min-h-0">

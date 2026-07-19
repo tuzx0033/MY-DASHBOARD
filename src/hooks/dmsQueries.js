@@ -193,13 +193,18 @@ export function useQuanLyAsm(selectedMonth, enabled) {
   });
 }
 
-/** Bấm ASM → danh sách GS (get_quanly p5=3, p6=asmCode). Chỉ fetch khi đã chọn ASM. */
-export function useQuanLyGs(selectedMonth, asmCode) {
+/**
+ * Danh sách GS (get_quanly p5=3, p6=asmCode).
+ * - Mặc định: chỉ fetch khi đã bấm chọn ASM (p6 = mã ASM).
+ * - autoLoadWithoutAsm (role GS — chart ASM bị ẩn): fetch ngay với p6 rỗng,
+ *   backend tự scope theo user đăng nhập và trả về GS của chính user đó.
+ */
+export function useQuanLyGs(selectedMonth, asmCode, autoLoadWithoutAsm = false) {
   const date = dateFromMonth(selectedMonth);
   return useQuery({
-    enabled: !!asmCode,
-    queryKey: key('quanLy', 'gs', date, asmCode),
-    queryFn: () => getQuanLy(null, null, null, date, '3', asmCode),
+    enabled: !!asmCode || autoLoadWithoutAsm,
+    queryKey: key('quanLy', 'gs', date, asmCode ?? ''),
+    queryFn: () => getQuanLy(null, null, null, date, '3', asmCode ?? ''),
     // Bỏ dòng tổng hợp (API trả MANV/TENNV rỗng)
     select: (list) =>
       (Array.isArray(list) ? list : []).filter(

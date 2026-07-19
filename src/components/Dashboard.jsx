@@ -13,7 +13,7 @@ import {  categoryData, } from '../data/constants.js';
 import {  normalizeAchievementPercent,
   normalizePhoneForTel,
   resolveExecutiveRemainingDays,} from '../utils/helpers.js';
-import { computeNvbhPerformanceSummary } from '../services/api.js';
+import { computeNvbhPerformanceSummary, getUserRole } from '../services/api.js';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   useTargetMonth, useTargetDays, useTargetNpp, useTargetMain, useTargetNv,
@@ -139,8 +139,15 @@ export default function Dashboard() {
   const categoryRawQ = useTongQuanNganhHang(selectedMonth);
   // Nhóm lazy theo tab: chỉ gọi khi tab mở.
   const trendQ = useTrend(selectedYear, activeTab === 'trend');
-  const asmQ = useQuanLyAsm(selectedMonth, activeTab === 'leadership');
-  const gsQ = useQuanLyGs(selectedMonth, selectedQuanLyAsm?.code);
+  // Role GS: chart ASM bị ẩn → không fetch ASM; GS list auto-load với p6 rỗng
+  // (backend scope theo user đăng nhập).
+  const isGsRole = getUserRole() === 'GS';
+  const asmQ = useQuanLyAsm(selectedMonth, activeTab === 'leadership' && !isGsRole);
+  const gsQ = useQuanLyGs(
+    selectedMonth,
+    selectedQuanLyAsm?.code,
+    isGsRole && activeTab === 'leadership'
+  );
   const nvDrillQ = useQuanLyNv(selectedMonth, selectedQuanLyGs?.code);
   const productsRawQ = useProductsCategoryRaw(productsMonths, activeTab === 'products');
 
@@ -224,7 +231,7 @@ export default function Dashboard() {
   // Drilldown Quản lý — dựng lại đúng shape LeadershipTab đang đọc từ query state.
   const quanLyAsmList = asmQ.data ?? [];
   const quanLyGsList = gsQ.data ?? [];
-  const quanLyGsLoading = !!selectedQuanLyAsm && gsQ.isFetching;
+  const quanLyGsLoading = (!!selectedQuanLyAsm || isGsRole) && gsQ.isFetching;
   const quanLyNvPanel = selectedQuanLyGs
     ? {
         qlName: selectedQuanLyGs.name,
