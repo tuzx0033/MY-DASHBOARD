@@ -4,6 +4,7 @@
 
 import axios from 'axios';
 import { normalizeAchievementPercent } from '../utils/helpers.js';
+import { parseTongQuanNganhHangRows } from '../utils/nganhHangApi.js';
 
 // Cấu hình base URL cho API
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api';
@@ -1065,8 +1066,9 @@ export const getTongQuanTopNpp = async (p1 = null, p2 = null, p3 = null, p4 = nu
  * POST /webresources/ios
  * MESSAGE: DMS.PKG_DASHBOARD.get_tongquan_nganhhang
  *
- * RESULT_DATA columns:
- * 0: NGANHHANG (tên ngành), 1: CHITIEU, 2: THUCHIEN, 3: PHANTRAM (\"5.2%\", \"48.8%\", ...)
+ * RESULT_DATA: backend 07/2026 đổi từ 4 cột gộp sẵn (NGANHHANG, CHITIEU, THUCHIEN, PHANTRAM)
+ * sang 5 cột per-NPP (SHOP_CODE, NGANHHANG, CHITIEU, THUCHIEN, PHANTRAM — trùng bản PKG_TEST).
+ * parseTongQuanNganhHangRows nhận cả hai layout, per-NPP thì gộp theo ngành + tính lại pct.
  */
 export const getTongQuanNganhHang = async (p1 = null, p2 = null, p3 = null, p4 = null) => {
   try {
@@ -1118,14 +1120,7 @@ export const getTongQuanNganhHang = async (p1 = null, p2 = null, p3 = null, p4 =
     const table = responseData?.DATA?.[0];
     const rows = table?.RESULT_DATA || [];
 
-    const list = rows.map(row => ({
-      name: (row?.[0] || '').toString().trim(),
-      target: parseNumber(row?.[1]),
-      actual: parseNumber(row?.[2]),
-      pct: parsePercentage(row?.[3]),
-    })).filter(item => item.name);
-
-    return list;
+    return parseTongQuanNganhHangRows(rows);
   } catch (error) {
     console.error('Error calling getTongQuanNganhHang:', error);
     throw error;
